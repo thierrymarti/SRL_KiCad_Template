@@ -1,0 +1,19 @@
+# --- KiCad Local Settings, Caches, and Backups ---
+*.kicad_prl
+fp-info-cache
+*-backups/
+.history/
+
+# --- KiCad Lock, Temporary, and Autosave Files ---
+*.lck
+_autosave-*
+*-save.*
+*-bak
+*.bak
+*.tmp
+*~
+
+# --- OS-Specific Files ---
+Thumbs.db
+desktop.ini
+**/.DS_Store
