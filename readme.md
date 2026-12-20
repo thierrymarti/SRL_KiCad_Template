@@ -19,7 +19,7 @@ Choose **one** of the two workflows below:
 2. Name your new repository (e.g., `sensor-board-v1`) and create it.
 3. **Wait ~20 seconds** for the automatic GitHub Action to complete (check the **Actions** tab). It automatically:
    - Renames the `.kicad_pro`, `.kicad_sch`, and `.kicad_pcb` files inside both `PCB_KiCad9/` and `PCB_KiCad10/` to match your repository name.
-   - Removes `meta/` from both folders and deletes the one-time setup workflow.
+   - Removes `meta/` from both folders and deactivates the one-time setup workflow.
 4. Clone your new repository locally:
    ```bash
    git clone git@github.com:<your-user-or-org>/<your-repo-name>.git

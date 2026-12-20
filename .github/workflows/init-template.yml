@@ -1,0 +1,73 @@
+name: Initialize KiCad Project from Template
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - 'PCB_KiCad9/meta/**'
+      - 'PCB_KiCad10/meta/**'
+
+permissions:
+  contents: read
+
+jobs:
+  rename-project:
+    # Never runs on the template repo itself or on forks
+    if: ${{ !github.event.repository.is_template && !github.event.repository.fork }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Rename KiCad 9 and KiCad 10 project files
+        env:
+          KICAD9_DIR: PCB_KiCad9
+          KICAD10_DIR: PCB_KiCad10
+          NEW_NAME: ${{ github.event.repository.name }}
+        run: |
+          for dir in "$KICAD9_DIR" "$KICAD10_DIR"; do
+            if [ ! -d "$dir" ]; then
+              echo "Folder '${dir}' not found, skipping."
+              continue
+            fi
+
+            pro_file=$(find "$dir" -maxdepth 1 -name "*.kicad_pro" -print -quit)
+            if [ -z "$pro_file" ]; then
+              echo "No .kicad_pro file found in '${dir}', skipping."
+              continue
+            fi
+
+            old_base=$(basename -- "$pro_file" .kicad_pro)
+
+            if [ "$old_base" != "$NEW_NAME" ]; then
+              for ext in kicad_pro kicad_sch kicad_pcb; do
+                if [ -f "${dir}/${old_base}.${ext}" ]; then
+                  git mv -- "${dir}/${old_base}.${ext}" "${dir}/${NEW_NAME}.${ext}"
+                fi
+              done
+
+              # Update only the .kicad_pro self-reference so .kicad_wks stays intact, then stage it
+              old_base_esc=$(printf '%s' "$old_base" | sed 's/[][\.^$*/]/\\&/g')
+              sed -i "s/${old_base_esc}\.kicad_pro/${NEW_NAME}.kicad_pro/g" -- "${dir}/${NEW_NAME}.kicad_pro"
+              git add -- "${dir}/${NEW_NAME}.kicad_pro"
+            else
+              echo "'${dir}' already matches '${NEW_NAME}', skipping rename."
+            fi
+
+            git rm -rf --ignore-unmatch -- "${dir}/meta"
+          done
+
+          # Skip commit/push if nothing was staged
+          if git diff --cached --quiet; then
+            echo "No changes to commit. Skipping."
+            exit 0
+          fi
+
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "chore: initialize KiCad project as ${NEW_NAME}"
+          git push
